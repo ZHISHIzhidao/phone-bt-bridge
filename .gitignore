@@ -1,0 +1,4 @@
+source/BTBridge/build/
+dist/*.idsig
+*.iml
+.idea/
