@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>手机蓝牙桥 · 电脑端控制台</title>
+<style>
+  :root{
+    --bg:#0b1220; --card:#141e33; --card2:#0f1729; --line:#22304d; --text:#eaf1ff;
+    --dim:#8da2c4; --accent:#2f80ff; --cyan:#38d6ff; --green:#22c55e; --red:#f05252; --amber:#f5a524;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 15% -10%,#16305e 0%,var(--bg) 55%);color:var(--text);
+       font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;min-height:100vh}
+  .wrap{max-width:1360px;margin:0 auto;padding:20px 20px 40px}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  .logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#2f80ff,#00b8d9);
+        display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 6px 20px #2f80ff55}
+  h1{font-size:21px;margin:0;font-weight:700;letter-spacing:.5px}
+  .sub{color:var(--dim);font-size:12px}
+  .grow{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:999px;background:var(--card);
+        border:1px solid var(--line);font-size:12px;color:var(--dim)}
+  .dot{width:9px;height:9px;border-radius:50%;background:#55607a}
+  .dot.on{background:var(--green);box-shadow:0 0 10px var(--green)}
+  .dot.off{background:var(--red)}
+  .grid{display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .card h2 .n{color:var(--dim);font-weight:400;font-size:12px}
+  .btn{border:1px solid #3a4c6e;background:#26344f;color:var(--text);border-radius:10px;padding:8px 14px;
+       font-size:13px;cursor:pointer;transition:.15s;font-family:inherit}
+  .btn:hover{filter:brightness(1.18)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.primary{background:linear-gradient(135deg,#2f80ff,#0093c9);border-color:transparent;font-weight:600}
+  .btn.danger{background:#3a1f27;border-color:#7a3140;color:#ffb4bd}
+  .btn.small{padding:5px 11px;font-size:12px;border-radius:8px}
+  .btn.on{background:#123b2a;border-color:#1f7a4c;color:#7ff0b0}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .dev{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;
+       background:var(--card2);margin-top:8px}
+  .dev .nm{font-weight:600;word-break:break-all}
+  .dev .mac{color:var(--dim);font:12px ui-monospace,Consolas,monospace}
+  .dev .actions{margin-left:auto;display:flex;gap:6px;flex-shrink:0}
+  .rssi{font:12px ui-monospace,Consolas,monospace;color:var(--cyan);min-width:44px;text-align:right}
+  .empty{color:var(--dim);font-size:13px;padding:16px 4px;text-align:center}
+  .banner{padding:9px 13px;border-radius:10px;background:#3a1f27;border:1px solid #7a3140;color:#ffb4bd;
+          font-size:13px;margin-bottom:12px;display:none;word-break:break-all}
+  .svc{border:1px solid var(--line);border-radius:13px;margin-top:10px;overflow:hidden;background:var(--card2)}
+  .svc-head{display:flex;align-items:center;gap:8px;padding:10px 13px;background:#17233b;cursor:pointer;user-select:none}
+  .svc-head .name{font-weight:600}
+  .svc-head .uuid{color:var(--dim);font:11.5px ui-monospace,Consolas,monospace;flex:1;word-break:break-all}
+  .svc-head .arrow{color:var(--dim);transition:.2s}
+  .svc.closed .svc-body{display:none}
+  .svc.closed .arrow{transform:rotate(-90deg)}
+  .ch{padding:11px 13px;border-top:1px solid var(--line)}
+  .ch-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .ch .name{font-weight:600}
+  .ch .uuid{color:var(--dim);font:11.5px ui-monospace,Consolas,monospace;word-break:break-all;flex:1}
+  .tag{font-size:11px;padding:1px 7px;border-radius:6px;border:1px solid}
+  .tag.r{color:#7fd6ff;border-color:#2a6a8c;background:#102a3a}
+  .tag.w{color:#ffd48a;border-color:#8a6a2a;background:#3a2f10}
+  .tag.n{color:#8af0b4;border-color:#2a7a4e;background:#103a24}
+  .ch-body{margin-top:9px;display:flex;flex-direction:column;gap:8px}
+  .val{font:12.5px ui-monospace,Consolas,monospace;background:#0a1020;border:1px solid #1b2944;border-radius:8px;
+       padding:8px 10px;word-break:break-all;min-height:34px;color:#bfe3ff}
+  .val .t{color:var(--dim);font-family:inherit}
+  .editor{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .editor input[type=text]{flex:1;min-width:160px;background:#0a1020;border:1px solid #2a3b5c;color:var(--text);
+       border-radius:8px;padding:7px 10px;font:12.5px ui-monospace,Consolas,monospace;outline:none}
+  .editor input[type=text]:focus{border-color:var(--accent)}
+  .editor select{background:#0a1020;border:1px solid #2a3b5c;color:var(--text);border-radius:8px;padding:7px 8px;font-size:12.5px}
+  .editor label{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:4px}
+  .nlog{max-height:170px;overflow:auto;background:#0a1020;border:1px solid #1b2944;border-radius:8px;padding:6px 10px;
+        font:12px ui-monospace,Consolas,monospace}
+  .nlog .item{padding:4px 0;border-bottom:1px dashed #1b2944;word-break:break-all}
+  .nlog .item:last-child{border-bottom:none}
+  .nlog .tm{color:var(--dim)}
+  .nlog .hx{color:#8fe3ff}
+  .nlog .tx{color:#b8f5c9}
+  .hint{color:var(--dim);font-size:12px;margin-top:8px;line-height:1.7}
+  .kbd{font:12px ui-monospace,Consolas,monospace;color:var(--cyan);background:#0a1020;padding:1px 6px;border-radius:5px}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid #ffffff44;border-top-color:#fff;border-radius:50%;
+        animation:rot .8s linear infinite;vertical-align:-2px}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  .connected-bar{display:flex;align-items:center;gap:10px;padding:10px 13px;border-radius:12px;background:#103a24;
+       border:1px solid #1f7a4c;margin-bottom:6px;flex-wrap:wrap}
+  .connected-bar .nm{font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🛰️</div>
+    <div>
+      <h1>手机蓝牙桥 <span style="color:var(--cyan);font-weight:400">· 电脑端控制台</span></h1>
+      <div class="sub">USB → adb reverse → 手机蓝牙射频，由电脑直接扫描、连接和收发蓝牙数据</div>
+    </div>
+    <div class="grow"></div>
+    <span class="pill"><span class="dot" id="btDot"></span><span id="btText">读取中…</span></span>
+    <span class="pill" id="devPill">设备：—</span>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="grid">
+    <!-- 左栏：扫描 -->
+    <div class="card">
+      <h2>📡 发现设备 <span class="n">通过手机蓝牙射频扫描</span></h2>
+      <div class="row">
+        <button class="btn primary" id="btnScanBle">扫描 BLE 设备</button>
+        <button class="btn" id="btnScanClassic">扫描经典蓝牙</button>
+        <button class="btn" id="btnBonded">已配对设备</button>
+      </div>
+      <div class="hint">BLE = 低功耗蓝牙（手环、传感器、小人玩具、智能家居）。<br>经典蓝牙扫描只能发现名称，GATT 连接走 BLE。</div>
+      <div id="devList"><div class="empty">点上面的按钮开始扫描 📶</div></div>
+    </div>
+
+    <!-- 右栏：GATT -->
+    <div class="card">
+      <h2>🔗 已连接设备 <span class="n" id="connHint">未连接</span></h2>
+      <div id="connArea"><div class="empty">先在左侧扫描并点击「连接」🔵</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const S = { cur: null, chars: new Map(), subs: new Map(), pollTimer: null, busy: false };
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function showErr(msg){
+  const b = $("banner");
+  if (!msg){ b.style.display = "none"; return; }
+  b.textContent = "⚠️ " + msg;
+  b.style.display = "block";
+  clearTimeout(showErr._t);
+  showErr._t = setTimeout(() => { b.style.display = "none"; }, 9000);
+}
+async function api(path, method){
+  const r = await fetch(path, { method: method || "GET", cache: "no-store" });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || "操作失败");
+  return j;
+}
+function shortUuid(u){
+  u = (u || "").toLowerCase();
+  if (u.startsWith("0000") && u.endsWith("-0000-1000-8000-00805f9b34fb")) return u.substring(4, 8);
+  return u;
+}
+function hexToBytes(hex){
+  const t = hex.replace(/\s+/g, "");
+  if (t.length % 2 || /[^0-9a-fA-F]/.test(t)) throw new Error("十六进制格式不正确（应为偶数位 0-9 a-f）");
+  const out = new Uint8Array(t.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(t.substr(i * 2, 2), 16);
+  return out;
+}
+function bytesToHex(bytes){
+  return Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function nowStr(t){
+  const d = new Date(t || Date.now());
+  const p = n => String(n).padStart(2, "0");
+  return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+}
+
+// ---------------------------------------------------------------- 状态栏
+async function refreshStatus(){
+  try {
+    const s = await api("/api/status");
+    $("btDot").className = "dot " + (s.btEnabled ? "on" : "off");
+    $("btText").textContent = s.btEnabled ? "手机蓝牙已开启" : "手机蓝牙未开启";
+    $("devPill").textContent = "设备：" + s.model + " · Android " + s.android + " · 端口 " + s.port;
+  } catch (e) {
+    $("btDot").className = "dot off";
+    $("btText").textContent = "手机端未响应";
+  }
+}
+
+// ---------------------------------------------------------------- 扫描与设备列表
+function renderDevices(devices, mode){
+  const box = $("devList");
+  if (!devices.length){
+    box.innerHTML = '<div class="empty">没有发现设备，让目标设备靠近手机再试一次 🙈</div>';
+    return;
+  }
+  box.innerHTML = devices.map((d, i) => {
+    const nm = d.name ? esc(d.name) : '<span style="color:var(--dim)">（未知设备）</span>';
+    const rssi = (typeof d.rssi === "number" && d.rssi > -900) ? d.rssi + " dBm" : "—";
+    const action = mode === "classic"
+      ? '<button class="btn small" data-bond="' + esc(d.mac) + '">配对</button>'
+      : '<button class="btn small primary" data-connect="' + esc(d.mac) + '" data-name="' + esc(d.name || "") + '">连接</button>';
+    return '<div class="dev"><div><div class="nm">' + nm + '</div><div class="mac">' + esc(d.mac) + '</div></div>' +
+           '<div class="actions"><span class="rssi">' + rssi + '</span>' + action + '</div></div>';
+  }).join("");
+  box.querySelectorAll("[data-connect]").forEach(b => b.onclick = () => connectDevice(b.dataset.connect, b.dataset.name));
+  box.querySelectorAll("[data-bond]").forEach(b => b.onclick = async () => {
+    try { b.disabled = true; const r = await api("/api/bond?mac=" + encodeURIComponent(b.dataset.bond), "POST");
+      showErr(r.initiated ? "" : "系统拒绝了配对请求");
+      if (!r.initiated) alert("系统拒绝了配对请求");
+    } catch (e) { showErr(e.message); } finally { b.disabled = false; }
+  });
+}
+
+async function scan(mode){
+  const btn = mode === "classic" ? $("btnScanClassic") : $("btnScanBle");
+  if (S.busy) return;
+  S.busy = true; btn.disabled = true;
+  const old = btn.textContent;
+  btn.innerHTML = '<span class="spin"></span> 扫描中…';
+  $("devList").innerHTML = '<div class="empty">正在通过手机蓝牙扫描，约 6 秒…📡</div>';
+  showErr("");
+  try {
+    const r = await api("/api/scan?mode=" + mode + "&seconds=6", "POST");
+    renderDevices(r.devices || [], mode);
+  } catch (e) {
+    showErr(e.message);
+    $("devList").innerHTML = '<div class="empty">扫描失败</div>';
+  } finally {
+    S.busy = false; btn.disabled = false; btn.textContent = old;
+  }
+}
+$("btnScanBle").onclick = () => scan("ble");
+$("btnScanClassic").onclick = () => scan("classic");
+$("btnBonded").onclick = async () => {
+  try { const r = await api("/api/bonded"); renderDevices(r.devices || [], "ble"); }
+  catch (e) { showErr(e.message); }
+};
+
+// ---------------------------------------------------------------- 连接与 GATT
+async function connectDevice(mac, name){
+  if (S.busy) return;
+  S.busy = true; showErr("");
+  $("connHint").textContent = "连接中…";
+  $("connArea").innerHTML = '<div class="empty"><span class="spin"></span> 正在连接 ' + esc(name || mac) + '，并发现 GATT 服务…（最长约 24 秒）</div>';
+  try {
+    const r = await api("/api/connect?mac=" + encodeURIComponent(mac), "POST");
+    setupConnection(r);
+  } catch (e) {
+    showErr(e.message);
+    $("connHint").textContent = "未连接";
+    $("connArea").innerHTML = '<div class="empty">连接失败，可重试或换一个 BLE 设备 🙈</div>';
+  } finally { S.busy = false; }
+}
+
+function stopPolling(){
+  if (S.pollTimer){ clearInterval(S.pollTimer); S.pollTimer = null; }
+  S.subs.clear();
+}
+
+function setupConnection(r){
+  stopPolling();
+  S.cur = { mac: r.mac, name: r.name || "" };
+  S.chars.clear();
+  $("connHint").textContent = "已连接 · " + (r.name || r.mac);
+  const area = $("connArea");
+  const services = r.services || [];
+  if (!services.length){
+    area.innerHTML = '<div class="connected-bar"><span class="nm">✅ ' + esc(r.name || r.mac) + '</span><span class="mac">' + esc(r.mac) + '</span>' +
+      '<div style="flex:1"></div><button class="btn small danger" id="btnDisconnect">断开</button></div>' +
+      '<div class="empty">没有发现 GATT 服务（部分经典蓝牙设备或已加密设备会出现这种情况）</div>';
+    $("btnDisconnect").onclick = disconnect;
+    return;
+  }
+  let html = '<div class="connected-bar"><span class="nm">✅ ' + esc(r.name || "（未知名称）") + '</span>' +
+    '<span class="mac" style="color:var(--dim);font:12px ui-monospace,Consolas,monospace">' + esc(r.mac) + '</span>' +
+    '<div style="flex:1"></div><button class="btn small danger" id="btnDisconnect">断开连接</button></div>';
+  services.forEach((s, si) => {
+    const sname = s.name ? esc(s.name) + ' <span class="uuid">' + esc(shortUuid(s.uuid)) + '</span>' : '<span class="uuid" style="flex:none">' + esc(s.uuid) + '</span>';
+    html += '<div class="svc" data-svc="' + si + '"><div class="svc-head"><span class="name">' + sname + '</span><div class="grow" style="flex:1"></div><span class="arrow">▼</span></div><div class="svc-body">';
+    const chars = s.characteristics || [];
+    if (!chars.length) html += '<div class="ch"><span style="color:var(--dim)">该服务没有特征</span></div>';
+    chars.forEach(c => {
+      const key = c.uuid.toLowerCase();
+      S.chars.set(key, { info: c, si });
+      const cname = c.name ? '<span class="name">' + esc(c.name) + '</span>' : '';
+      let tags = '';
+      if (c.readable) tags += '<span class="tag r">读</span>';
+      if (c.writable) tags += '<span class="tag w">写</span>';
+      if (c.notify || c.indicate) tags += '<span class="tag n">通知</span>';
+      let btns = '';
+      if (c.readable) btns += '<button class="btn small" data-act="read" data-uuid="' + esc(key) + '">读取</button>';
+      if (c.writable) btns += '<button class="btn small" data-act="write" data-uuid="' + esc(key) + '">写入</button>';
+      if (c.notify || c.indicate) btns += '<button class="btn small" data-act="notify" data-uuid="' + esc(key) + '">订阅</button>';
+      html += '<div class="ch" data-ch="' + esc(key) + '">' +
+        '<div class="ch-top">' + cname + '<span class="uuid">' + esc(shortUuid(c.uuid)) + '</span>' + tags +
+        '<span style="flex:1"></span>' + btns + '</div>' +
+        '<div class="ch-body">' +
+          '<div class="val" id="val-' + esc(key) + '"><span class="t">暂无数据</span></div>' +
+          '<div class="editor" id="ed-' + esc(key) + '" style="display:none">' +
+            '<input type="text" id="in-' + esc(key) + '" placeholder="输入要写入的内容">' +
+            '<select id="enc-' + esc(key) + '"><option value="utf8">文本 UTF-8</option><option value="hex">十六进制 HEX</option></select>' +
+            '<label><input type="checkbox" id="nr-' + esc(key) + '">无响应写入</label>' +
+            '<button class="btn small primary" data-send="' + esc(key) + '">发送</button>' +
+          '</div>' +
+          '<div class="nlog" id="log-' + esc(key) + '" style="display:none"></div>' +
+        '</div></div>';
+    });
+    html += '</div></div>';
+  });
+  area.innerHTML = html;
+
+  $("btnDisconnect").onclick = disconnect;
+  area.querySelectorAll(".svc-head").forEach(h => h.onclick = () => h.parentElement.classList.toggle("closed"));
+  area.querySelectorAll("[data-act]").forEach(b => b.onclick = () => onCharAction(b));
+  area.querySelectorAll("[data-send]").forEach(b => b.onclick = () => sendWrite(b.dataset.send, b));
+}
+
+function setVal(key, html, color){
+  const el = $("val-" + key);
+  if (!el) return;
+  el.innerHTML = html;
+  if (color) el.style.borderColor = color; else el.style.borderColor = "";
+}
+
+function onCharAction(btn){
+  const key = btn.dataset.uuid, act = btn.dataset.act;
+  if (!S.cur) return;
+  if (act === "read") doRead(key, btn);
+  else if (act === "write") toggleEditor(key);
+  else if (act === "notify") doNotify(key, btn);
+}
+
+function toggleEditor(key){
+  const ed = $("ed-" + key);
+  if (!ed) return;
+  const show = ed.style.display === "none";
+  ed.style.display = show ? "flex" : "none";
+  if (show) $("in-" + key).focus();
+}
+
+async function doRead(key, btn){
+  if (!S.cur) return;
+  const old = btn.textContent; btn.disabled = true; btn.textContent = "读取中…";
+  try {
+    const r = await api("/api/read?mac=" + encodeURIComponent(S.cur.mac) + "&char=" + encodeURIComponent(key), "POST");
+    setVal(key, '<span class="t">读 · ' + nowStr() + ' · ' + r.length + ' 字节</span><br>' + esc(r.hex || "(空)") + (r.text ? '<br><span style="color:#b8f5c9">' + esc(r.text) + '</span>' : ''), "#1f7a4c");
+  } catch (e) { showErr(e.message); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+
+async function sendWrite(key, btn){
+  if (!S.cur) return;
+  const input = $("in-" + key), enc = $("enc-" + key).value, noresp = $("nr-" + key).checked;
+  let hex;
+  try {
+    if (enc === "hex") hex = input.value.replace(/\s+/g, "");
+    else {
+      const bytes = new TextEncoder().encode(input.value);
+      if (!bytes.length) throw new Error("请输入要写入的内容");
+      hex = bytesToHex(bytes);
+    }
+    hexToBytes(hex);
+  } catch (e) { showErr(e.message); return; }
+  if (!hex) { showErr("请输入要写入的内容"); return; }
+  const old = btn.textContent; btn.disabled = true; btn.textContent = "发送中…";
+  try {
+    const r = await api("/api/write?mac=" + encodeURIComponent(S.cur.mac) + "&char=" + encodeURIComponent(key) +
+                        "&hex=" + encodeURIComponent(hex) + "&noresp=" + (noresp ? "1" : "0"), "POST");
+    const txt = enc === "utf8" ? input.value : "";
+    setVal(key, '<span class="t">写 · ' + nowStr() + ' · ' + r.bytes + ' 字节</span><br>' + esc(hex) + (txt ? '<br><span style="color:#ffd48a">' + esc(txt) + '</span>' : ''), "#8a6a2a");
+  } catch (e) { showErr(e.message); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+
+async function doNotify(key, btn){
+  if (!S.cur) return;
+  const on = !S.subs.has(key);
+  const old = btn.textContent; btn.disabled = true; btn.textContent = "处理中…";
+  try {
+    await api("/api/notify?mac=" + encodeURIComponent(S.cur.mac) + "&char=" + encodeURIComponent(key) + "&enable=" + (on ? "1" : "0"), "POST");
+    const log = $("log-" + key);
+    if (on){
+      S.subs.set(key, { count: 0 });
+      log.style.display = "block";
+      log.innerHTML = '<div class="item" style="color:var(--dim)">已开启订阅，等待设备推送数据…</div>';
+      btn.textContent = "取消订阅"; btn.classList.add("on");
+      startPolling();
+    } else {
+      S.subs.delete(key);
+      log.style.display = "none"; log.innerHTML = "";
+      btn.textContent = "订阅"; btn.classList.remove("on");
+      if (!S.subs.size) stopPolling();
+    }
+  } catch (e) { showErr(e.message); btn.textContent = old; }
+  finally { btn.disabled = false; }
+}
+
+function startPolling(){
+  if (S.pollTimer) return;
+  S.pollTimer = setInterval(pollValues, 700);
+}
+async function pollValues(){
+  if (!S.cur || !S.subs.size) return;
+  const mac = S.cur.mac;
+  for (const [key, st] of S.subs){
+    try {
+      const r = await api("/api/value?mac=" + encodeURIComponent(mac) + "&char=" + encodeURIComponent(key));
+      if (r.count > st.count){
+        st.count = r.count;
+        const log = $("log-" + key);
+        if (log){
+          if (log.children.length === 1 && log.firstElementChild.style.color) log.innerHTML = "";
+          const item = document.createElement("div");
+          item.className = "item";
+          item.innerHTML = '<span class="tm">' + nowStr(r.time) + '</span> <span class="hx">' + esc(r.hex || "(空)") + '</span>' +
+                           (r.text ? ' <span class="tx">' + esc(r.text) + '</span>' : '');
+          log.insertBefore(item, log.firstChild);
+          while (log.children.length > 30) log.removeChild(log.lastChild);
+        }
+        setVal(key, '<span class="t">通知 · ' + nowStr(r.time) + ' · 第 ' + r.count + ' 条</span><br>' + esc(r.hex || "(空)") +
+               (r.text ? '<br><span style="color:#b8f5c9">' + esc(r.text) + '</span>' : ''), "#1f7a4c");
+      }
+    } catch (e) { /* 忽略单次轮询失败 */ }
+  }
+}
+
+async function disconnect(){
+  if (!S.cur) return;
+  const mac = S.cur.mac;
+  try { await api("/api/disconnect?mac=" + encodeURIComponent(mac), "POST"); } catch (e) { showErr(e.message); }
+  stopPolling();
+  S.cur = null; S.chars.clear();
+  $("connHint").textContent = "未连接";
+  $("connArea").innerHTML = '<div class="empty">已断开。可在左侧重新扫描连接 🔵</div>';
+  refreshStatus();
+}
+
+// ---------------------------------------------------------------- 启动
+refreshStatus();
+setInterval(refreshStatus, 3000);
+</script>
+</body>
+</html>
